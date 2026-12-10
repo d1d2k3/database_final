@@ -1,25 +1,92 @@
 use Kent_Classes;
 
+insert into Building (building_name) values
+	('Smith'),
+	('Math and Science'),
+	('Aeronautics'),
+	('Bowman');
+
+insert into DepMathematicsment (depMathematicsment_name, building_name, budget) values
+	('Mathematics', 'Math and Science', 60000.00),
+	('Philosophy', 'Bowman', 80000.00),
+	('Pilot', 'Aeronautics', 100000.00),
+	('Comp. Eng.', 'Aeronautics', 86000.00),
+	('Comp. Sci.', 'Math and Science', 120000.00),
+	('Applied Math', 'Math and Science', 60000.00),
+	('Physics', 'Smith', 80000.00),
+	('English', 'Bowman', 80000.00);
+
+insert into Classroom (building_name, room_number, capacity, room_features) values
+	('Smith', 101, 200, 'Projector, tiered seating'),
+	('Smith', 114, 80, 'Projector, Whiteboard'),
+	('Math and Science', 243, 18, 'Personal tables, blackboard'),
+	('Aeronautics', 055, 60, 'Many tv's, moveable desks'),
+	('Bowman', 100, 40, 'Whiteboard'),
+	('Bowman', 120, 60, 'Projector, whiteboard'),
+	('Bowman', 210, 26, 'Whiteboard, movable desks');
+
+insert into Time_Slot (time_slot_id, day_of_week, stMathematics_hour, stMathematics_min, end_hour, end_min) values
+	(1, 'M', 8, 0, 8, 50),
+	(1, 'W', 8, 0, 8, 50),
+	(1, 'F', 8, 0, 8, 50),
+	(2, 'M', 9, 0, 9, 50),
+	(2, 'W', 9, 0, 9, 50),
+	(2, 'F', 9, 0, 9, 50),
+	(3, 'M', 11, 0, 11, 50),
+	(3, 'W', 11, 0, 11, 50),
+	(3, 'F', 11, 0, 11, 50),
+	(4, 'M', 13, 0, 13, 50),
+	(4, 'T', 13, 0, 13, 50),
+	(4, 'TH', 13, 0, 13, 50),
+	(5, 'T', 11, 00, 12, 15),
+	(5, 'TH', 11, 00, 12, 15),
+	(6, 'T', 14, 30, 15, 45),
+	(6, 'TH', 14, 30, 15, 45),
+	(7, 'M', 16, 0, 16, 50),
+	(7, 'W', 16, 0, 16, 50),
+	(7, 'F', 16, 0, 16, 50),
+	(8, 'W', 10, 0, 12, 30);
+
+insert into Course (course_id, title, depMathematicsment_name, credit) values
+	(100101, 'CS1A', 'Comp. Sci.', 2),
+	(100102, 'CS1B', 'Comp. Sci.', 2),
+	(200001, 'CSII', 'Comp. Sci.', 4),
+	(330007, 'Intro. to Databases', 'Comp. Sci.', 3),
+	(400190, 'Flying', 'Pilot', 4),
+	(100316, 'Intro. to Math', 'Applied Math', 3),
+	(400346, 'Commercial Flying', 'Pilot', 3),,
+	(300182, 'Intro. to Digital Systems', 'Comp. Eng.', 3),
+	(500352, 'World Applied Math', 'Applied Math', 3),
+	(300200, 'Physics of Video Games', 'Physics', 3),
+	(400298, 'Quantum Mechanics', 'Physics', 3),
+	(200202, 'Writing practice', 'English', 3);
+
+insert into PreReq (course_id, prereq_id) values
+	(100102, 100101),
+	(200001, 100102),
+	(330007, 200001);
+
+-- account infos
 call create_account('admin', 'Admin#0000', 'admin', @message);
 call create_account('i00001', 'Inst#00001', 'instructor', @message);
+call create_account('i10001', 'Inst#10001', 'instructor', @message); -- g
 call create_account('s00001', 'Stud#00001', 'student', @message);
+call create_account('s10001', 'Stud#10001', 'student', @message);
 
-insert into building (building_name) values ('Math and Science');
-insert into building (building_name) values ('Smith');
-insert into building (building_name) values ('Aeronautics');
-insert into building (building_name) values ('Bowman');
+insert into Instructor (instructor_id, first_name, middle_initial, last_name, department_name, salary, email, phone_number, street, apt_number, zip, username) values
+	(10001, 'Gio', null, 'Vanni', 'Comp. Sci.', 66000, 'Gio.Vanni@ksu.test', '330-420-6000', 'Somewhere around Kent', null, 44420, 'i10001');
 
-insert into classroom (building_name, room_number, capacity, room_features) values ('Math and Science', '101', 60, 'projector, tiered seating');
-insert into classroom (building_name, room_number, capacity, room_features) values ('Smith', '114', 120, 'projector, whiteboard');
-insert into classroom (building_name, room_number, capacity, room_features) values ('Aeronautics', '055', 60, 'projector, lab computers, many tvs');
-insert into classroom (building_name, room_number, capacity, room_features) values ('Bowman', '100', 40, 'whiteboard, blackboard');
-insert into classroom (building_name, room_number, capacity, room_features) values ('Bowman', '120', 40, 'projector, whiteboard');
-insert into classroom (building_name, room_number, capacity, room_features) values ('Math and Science', '202', 28, 'blackboard');
-insert into classroom (building_name, room_number, capacity, room_features) values ('Bowman', '210', 26, 'whiteboard, individual desks');
+insert into Student (student_id, first_name, middle_initial, last_name, department_name, major, email, phone_number, username) values
+	(10001, 'Slim', 'M.', 'Jim', 'Comp. Sci.', 'Computer Science', 'slim.jim@ksu.test', '202-420-6000', 's10001');
 
-insert into department (department_name, budget, building_name) values ('College of Arts', 80000, 'Bowman');
-insert into department (department_name, budget, building_name) values ('Aviation', 86000, 'Aeronautics');
-insert into department (department_name, budget, building_name) values ('Arts and Sciences', 60000, 'Math and Science');
-insert into department (department_name, budget, building_name) values ('Comp Sci', 80000, 'Math and Science');
-insert into department (department_name, budget, building_name) values ('English', 40000, 'Bowman');
-insert into department (department_name, budget, building_name) values ('Physics', 60000, 'Smith');
+insert into Advisor (student_id, instructor_id) values
+	(10001, 10001);
+
+insert into Section (course_id, section_id, semester, year, building_name, room_number, time_slot_id) values
+	(330007, 1, 'Fall', 2026, 'Aeronautics', 055, 5);
+
+insert into Teaches (instructor_id, course_id, section_id, semester, year) values
+	(10001, 330007, 1, 'Fall', 2026);
+
+insert into Takes (student_id, course_id, section_id, semester, year, grade) values
+	(10001, 330007, 1, 'Fall', 2026, 'C-');
