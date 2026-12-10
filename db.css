@@ -1,0 +1,73 @@
+
+
+
+body {
+   font-family: 'Roboto', Arial, sans-serif;
+   font-size: 16px;
+   font-weight: 300;
+   margin: 3em;
+   padding: 3em;
+}
+h1, h2, h3, nav, footer {
+   font-weight: 500;
+  }
+
+div#searchBox, div#settingsBox, div#paintingBox {
+   background-color: var(--color-neutral-100);
+
+}
+
+div#paintingBox { 
+
+   background-color: var(--color-neutral-100);
+   }
+
+table thead {
+   background-color: var(--color-primary-1-050) ;
+}
+
+caption {
+   background-color: var(--color-primary-1-800);
+   color: var(--color-primary-1-050);
+
+}
+
+input[type=search]{
+	border: none;
+}
+
+select {
+	background-color: white;
+	border: none;
+}
+
+#settingsBox button[type=button], #searchBox button[type=button]{
+	border: none;
+	color: white;
+	background-color: var(--color-primary-1-600);
+}
+
+#paintingBox table{
+	width:100%;
+}
+
+th {
+	justify-content:left;
+}
+
+#paint_title{
+	font-style:italic;
+}
+
+#headings {
+	background-color: var(--color-primary-1-050);
+}
+
+#paint_img {
+	width: 10%;
+	height: 10%;
+}
+
+th, td {
+  border-bottom: 1px solid #ddd;
+}
