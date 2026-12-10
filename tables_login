@@ -1,0 +1,275 @@
+drop database if exists Kent_Classes;
+create database Kent_Classes;
+use Kent_Classes;
+
+create table user_account (
+	username      varchar(20),
+	password_hash varchar(64) not null,
+	user_role          varchar(12) not null check (user_role in ('admin', 'instructor', 'student')),
+	primary key (username)
+);
+
+create table Building (
+	building_name   varchar(40),
+	department_name varchar(40),
+	number_of_rooms int(4) default 0,
+	primary key (building_name)
+);
+
+create table Department (
+	department_name varchar(40),
+	building_name   varchar(40),
+	budget          decimal(8,2) check (budget > 0),
+	primary key (department_name),
+	foreign key (building_name) references Building (building_name)
+		on update cascade on delete set null
+);
+
+create table Classroom (
+	building_name varchar(40),
+	room_number   varchar(6),
+	capacity      int(4) check (capacity > 0),
+	room_features varchar(60),
+	primary key (building_name, room_number),
+	foreign key (building_name) references Building (building_name)
+		on update cascade on delete cascade
+);
+
+create table Time_Slot (
+	time_slot_id int(6),
+	day_of_week  varchar(2) check (day_of_week in ('M', 'T', 'W', 'TH', 'F')),
+	start_hour   int(2) check (start_hour >= 6 and start_hour < 22),
+	start_min    int(2) check (start_min >= 0 and start_min < 60),
+	end_hour     int(2) check (end_hour >= 6 and end_hour < 24), -- delozier
+	end_min      int(2) check (end_min >= 0 and end_min < 60),
+	primary key (time_slot_id, day_of_week, start_hour, start_min)
+);
+
+create table Course (
+	course_id       int(6),
+	title           varchar(40) not null,
+	department_name varchar(40),
+	credit          int(1) check (credit > 0),
+	primary key (course_id),
+	foreign key (department_name) references Department (department_name)
+		on update cascade on delete set null
+);
+
+create table PreReq (
+	course_id int(6),
+	prereq_id int(6),
+	primary key (course_id, prereq_id),
+	foreign key (course_id) references Course (course_id)
+		on update cascade on delete cascade,
+	foreign key (prereq_id) references Course (course_id)
+		on update cascade on delete cascade
+);
+
+create table Instructor (
+	instructor_id   int(6),
+		first_name      varchar(16) not null,
+		middle_initial  varchar(2),
+		last_name       varchar(16) not null,
+	department_name varchar(40),
+	salary          int(6) check (salary >= 0),
+	email           varchar(26) not null,
+	phone_number    varchar(14),
+	street          varchar(28),
+	apt_number      int(4),
+	zip             int(6),
+	username        varchar(20) not null unique,
+	primary key (instructor_id),
+	foreign key (department_name) references Department (department_name)
+		on update cascade on delete set null,
+	foreign key (username) references user_account (username)
+		on update cascade,
+	constraint check_instructor_email check (email like '%_@_%._%')
+);
+
+create table Student (
+	student_id      int(6),
+		first_name      varchar(16) not null,
+		middle_initial  varchar(2),
+		last_name       varchar(16) not null,
+	department_name varchar(40),
+	major           varchar(28),
+	total_credits   int(3) default 0 check (total_credits >= 0),
+	email           varchar(26) not null,
+	phone_number    varchar(14),
+	username        varchar(20) not null unique,
+	primary key (student_id),
+	foreign key (department_name) references Department (department_name)
+		on update cascade on delete set null,
+	foreign key (username) references user_account (username)
+		on update cascade,
+	constraint check_student_email check (email like '%_@_%._%')
+);
+
+create table Advisor (
+	student_id    int(6),
+	instructor_id int(6) not null,
+	primary key (student_id),
+	foreign key (student_id) references Student (student_id)
+		on update cascade on delete cascade,
+	foreign key (instructor_id) references Instructor (instructor_id)
+		on update cascade
+);
+
+create table Section (
+	course_id     int(6),
+	section_id    int(6),
+	semester      varchar(6) check (semester in ('Fall', 'Winter', 'Spring', 'Summer')),
+	year          int(4) check (year > 1701 and year < 2100),
+	building_name varchar(40),
+	room_number   varchar(6),
+	time_slot_id  int(6),
+	primary key (course_id, section_id, semester, year),
+	foreign key (course_id) references Course (course_id)
+		on update cascade on delete cascade,
+	foreign key (building_name, room_number) references Classroom (building_name, room_number)
+		on update cascade on delete set null
+);
+
+create table Teaches (
+	instructor_id int(6),
+	course_id     int(6),
+	section_id    int(6),
+	semester      varchar(6),
+	year          int(4),
+	primary key (instructor_id, course_id, section_id, semester, year),
+	foreign key (instructor_id) references Instructor (instructor_id)
+		on update cascade on delete cascade,
+	foreign key (course_id, section_id, semester, year) references Section (course_id, section_id, semester, year)
+		on update cascade on delete cascade
+);
+
+create table Takes (
+	student_id int(6),
+	-- attempt    int(2),
+	course_id  int(6),
+	section_id int(6),
+	semester   varchar(6),
+	year       int(4),
+	grade      varchar(2) check (grade in ('A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'D-', 'F')),
+	primary key (student_id, course_id, section_id, semester, year),
+	foreign key (student_id) references Student (student_id)
+		on update cascade on delete cascade,
+	foreign key (course_id, section_id, semester, year) references Section (course_id, section_id, semester, year)
+		on update cascade on delete cascade
+);
+
+delimiter //
+
+create function grade_points(p_Grade varchar(2)) returns decimal(3,2)
+begin
+	declare v_points decimal(3,2);
+	if p_Grade = 'A' then set v_points = 4.00;
+	elseif p_Grade = 'A-' then set v_points = 3.67;
+	elseif p_Grade = 'B+' then set v_points = 3.33;
+	elseif p_Grade = 'B' then set v_points = 3.00;
+	elseif p_Grade = 'B-' then set v_points = 2.67;
+	elseif p_Grade = 'C+' then set v_points = 2.33;
+	elseif p_Grade = 'C' then set v_points = 2.00;
+	elseif p_Grade = 'C-' then set v_points = 1.67;
+	elseif p_Grade = 'D+' then set v_points = 1.33;
+	elseif p_Grade = 'D' then set v_points = 1.00;
+	elseif p_Grade = 'D-' then set v_points = 0.67;
+	elseif p_Grade = 'F' then set v_points = 0.00;
+	else set v_points = null;
+	end if;
+	return v_points;
+end //
+
+create function term_number(p_Semester varchar(6), p_Year int)
+returns int
+begin
+	declare v_part int;
+	if p_Semester = 'Fall' then set v_part = 0;
+	elseif p_Semester = 'Spring' then set v_part = 1;
+	elseif p_Semester = 'Summer' then set v_part = 2;
+	else set v_part = 3;
+	end if;
+	return p_Year * 4 + v_part;
+end //
+
+-- create account --
+create procedure create_account(
+	in p_Username varchar(20),
+	in p_Password varchar(100),
+	in p_Role varchar(12),
+	out p_Message varchar(100)
+)
+begin
+	if exists (select * from user_account where username = p_Username) then
+		set p_Message = 'Username already taken';
+	elseif p_Role not in ('admin', 'instructor', 'student') then
+		set p_Message = 'Role must be admin, instructor or student';
+	elseif p_Password not like '________%' then
+		set p_Message = 'Password must be at least 8 characters';
+	else
+		insert into user_account (username, password_hash, user_role)
+		values (p_Username, sha2(p_Password, 256), p_Role);
+		set p_Message = 'OK';
+	end if;
+end //
+
+-- login -- password encryption --
+create procedure login(in p_Username varchar(20), in p_Password varchar(100))
+begin
+	select u.username, u.user_role, s.student_id, i.instructor_id
+	from user_account as u
+	left outer join Student as s on s.username = u.username
+	left outer join Instructor as i on i.username = u.username
+	where u.username = p_Username and u.password_hash = sha2(p_Password, 256);
+end //
+
+-- after semester credit update
+create procedure update_credits(in p_Student_ID int)
+begin
+	update Student set total_credits = 0 where student_id = p_Student_ID;
+	update Student
+	set total_credits = (select sum(c.credit) from Course as c
+	where c.course_id in (select t.course_id from Takes as t
+	where t.student_id = p_Student_ID and t.grade != 'F'))
+	where student_id = p_Student_ID
+	and exists (select * from Takes where student_id = p_Student_ID and grade != 'F');
+end //
+
+create trigger credits_added after insert on Takes
+for each row
+begin
+	call update_credits(new.student_id);
+end; //
+
+create trigger credits_changed after update on Takes
+for each row
+begin
+	call update_credits(old.student_id);
+end; //
+
+create trigger credits_removed after delete on Takes
+for each row
+begin
+	call update_credits(old.student_id);
+end; //
+
+-- back to normal --
+delimiter ;
+
+-- for time conflicts --
+create view vw_section_times as
+select s.course_id, s.section_id, s.semester, s.year, m.day_of_week,
+       m.start_hour * 60 + m.start_min as start_time,
+       m.end_hour * 60 + m.end_min as end_time
+from Section as s, Time_Slot as m
+where m.time_slot_id = s.time_slot_id;
+
+-- for the additional query
+create view vw_course_avg as
+select t.course_id, t.semester, t.year,
+       count(t.grade) as grades_counted,
+       avg(grade_points(t.grade)) as avg_points
+from Takes as t
+where t.grade is not null
+group by t.course_id, t.semester, t.year;
+
