@@ -1,0 +1,3 @@
+call create_account('admin', 'Admin#0000', 'admin', @message);
+call create_account('i00001', 'Inst#00001', 'instructor', @message);
+call create_account('s00001', 'Stud#00001', 'student', @message);
