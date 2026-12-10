@@ -1,3 +1,25 @@
+use Kent_Classes;
+
 call create_account('admin', 'Admin#0000', 'admin', @message);
 call create_account('i00001', 'Inst#00001', 'instructor', @message);
 call create_account('s00001', 'Stud#00001', 'student', @message);
+
+insert into building (building_name) values ('Math and Science');
+insert into building (building_name) values ('Smith');
+insert into building (building_name) values ('Aeronautics');
+insert into building (building_name) values ('Bowman');
+
+insert into classroom (building_name, room_number, capacity, room_features) values ('Math and Science', '101', 60, 'projector, tiered seating');
+insert into classroom (building_name, room_number, capacity, room_features) values ('Smith', '114', 120, 'projector, whiteboard');
+insert into classroom (building_name, room_number, capacity, room_features) values ('Aeronautics', '055', 60, 'projector, lab computers, many tvs');
+insert into classroom (building_name, room_number, capacity, room_features) values ('Bowman', '100', 40, 'whiteboard, blackboard');
+insert into classroom (building_name, room_number, capacity, room_features) values ('Bowman', '120', 40, 'projector, whiteboard');
+insert into classroom (building_name, room_number, capacity, room_features) values ('Math and Science', '202', 28, 'blackboard');
+insert into classroom (building_name, room_number, capacity, room_features) values ('Bowman', '210', 26, 'whiteboard, individual desks');
+
+insert into department (department_name, budget, building_name) values ('College of Arts', 80000, 'Bowman');
+insert into department (department_name, budget, building_name) values ('Aviation', 86000, 'Aeronautics');
+insert into department (department_name, budget, building_name) values ('Arts and Sciences', 60000, 'Math and Science');
+insert into department (department_name, budget, building_name) values ('Comp Sci', 80000, 'Math and Science');
+insert into department (department_name, budget, building_name) values ('English', 40000, 'Bowman');
+insert into department (department_name, budget, building_name) values ('Physics', 60000, 'Smith');
