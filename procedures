@@ -1,0 +1,674 @@
+use Kent_Classes;
+
+-- Admin create course
+create procedure cr_course(
+	in p_Course_ID int,
+	in p_Title varchar(40),
+	in p_Department_name varchar(40),
+	in p_Credit int,
+	out p_Message varchar(200)
+)
+delimiter //
+begin
+	if exists (select * from Course where course_id = p_Course_ID) then
+		set p_Message = 'Course ID already taken';
+	elseif not exists (select * from Department where department_name = p_Department_name) then
+		set p_Message = 'Department not real';
+	elseif p_Credit < 1 or p_Credit > 8 then
+		set p_Message = 'Credits must be between 1 and 8';
+	else
+-- if not problems, run
+		insert into Course (course_id, title, department_name, credit)
+		values (p_Course_ID, p_Title, p_Department_name, p_Credit);
+		set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin read course
+create procedure show_course(in p_Department_name varchar(40))
+begin
+	select c.course_id, c.title, c.department_name, c.credit, (select count(*) from Section as s where s.course_id = c.course_id) as sections
+	from Course as c where p_Department_name is null or c.department_name = p_Department_name
+	order by c.department_name, c.course_id;
+end //
+
+-- Admin update course
+create procedure upd_course(
+	in p_Course_ID int,
+	in p_Title varchar(40),
+	in p_Department_name varchar(40),
+	in p_Credit int,
+	out p_Message varchar(200)
+)
+begin
+	update Course
+	set title = p_Title, department_name = p_Department_name, credit = p_Credit where course_id = p_Course_ID; 
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin delete course
+create procedure del_course(in p_Course_ID int, out p_Message varchar(200))
+begin
+	delete from PreReq where course_id = p_Course_ID;
+	delete from Course where course_id = p_Course_ID;
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin create section
+create procedure cr_sect(
+	in p_Course_ID int,
+	in p_Section_ID int,
+	in p_Semester varchar(6),
+	in p_Year int,
+	in p_Building_name varchar(40),
+	in p_Room_number varchar(6),
+	in p_Time_slot_ID int,
+	out p_Message varchar(200)
+)
+begin
+	if not exists (select * from Course where course_id = p_Course_ID) then set p_Message = 'Course not accounted for';
+	elseif exists (select * from Section where course_id = p_Course_ID and section_id = p_Section_ID and semester = p_Semester and year = p_Year) then 
+	set p_Message = 'This section already exists';
+	else
+		insert into Section (course_id, section_id, semester, year, building_name, room_number, time_slot_id)
+		values (p_Course_ID, p_Section_ID, p_Semester, p_Year, p_Building_name, p_Room_number, p_Time_slot_ID);
+		set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin read section // student check section
+create procedure show_sect(
+	in p_Semester varchar(6),
+	in p_Year int,
+	in p_Course_ID int
+)
+begin
+	select s.course_id, c.title, c.credit, c.department_name, s.section_id, s.semester, s.year, s.building_name, s.room_number, s.time_slot_id,
+	(select count(*) from Takes as t where t.course_id = s.course_id and t.section_id = s.section_id and t.semester = s.semester and t.year = s.year) as enrolled,
+	(select r.capacity from Classroom as cl where cl.building_name = s.building_name and cl.room_number = s.room_number) as capacity,
+	(select count(*) from Teaches as te where te.course_id = s.course_id and te.section_id = s.section_id and te.semester = s.semester and te.year = s.year) as num_teachers
+	from Section as s, Course as c where s.course_id = c.course_id and (p_Semester is null or s.semester = p_Semester)
+		and (p_Year is null or s.year = p_Year) and (p_Course_ID is null or s.course_id = p_Course_ID)
+	order by s.year desc, s.course_id, s.section_id;
+end //
+
+-- Admin update section
+create procedure upd_sect(
+	in p_Course_ID int,
+	in p_Section_ID int,
+	in p_Semester varchar(6),
+	in p_Year int,
+	in p_Building_name varchar(40),
+	in p_Room_number varchar(6),
+	in p_Time_slot_ID int,
+	out p_Message varchar(200)
+)
+begin
+	if not exists (select * from Section where course_id = p_Course_ID and section_id = p_Section_ID and semester = p_Semester and year = p_Year) then
+	update Section set building_name = p_Building_name, room_number = p_Room_number, time_slot_id = p_Time_slot_ID
+	where course_id = p_Course_ID and section_id = p_Section_ID and semester = p_Semester and year = p_Year;
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin delete section
+create procedure del_sect(
+	in p_Course_ID int,
+	in p_Section_ID int,
+	in p_Semester varchar(6),
+	in p_Year int,
+	out p_Message varchar(200)
+)
+begin
+	delete from Section where course_id = p_Course_ID and section_id = p_Section_ID and semester = p_Semester and year = p_Year;
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin create classroom
+create procedure cr_room(
+	in p_Building_name varchar(40),
+	in p_Room_number varchar(6),
+	in p_Capacity int,
+	in p_Room_features varchar(60),
+	out p_Message varchar(200)
+)
+begin
+	insert into Classroom (building_name, room_number, capacity, room_features)
+	values (p_Building_name, p_Room_number, p_Capacity, p_Room_features);
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin read Classroom
+create procedure show_room()
+begin
+	select r.building_name, r.room_number, r.capacity, r.room_features,
+	(select count(*) from Section as s where s.building_name = r.building_name and s.room_number = r.room_number) as sections from Classroom as r
+	order by r.building_name, r.room_number;
+end //
+
+-- Admin update classroom
+create procedure upd_room(
+	in p_Building_name varchar(40),
+	in p_Room_number varchar(6),
+	in p_Capacity int,
+	in p_Room_features varchar(60),
+	out p_Message varchar(200)
+)
+begin
+	update Classroom set capacity = p_Capacity, room_features = p_Room_features where building_name = p_Building_name and room_number = p_Room_number;
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin delete classroom
+create procedure del_room(in p_Building_name varchar(40), in p_Room_number varchar(6), out p_Message varchar(200))
+begin
+	delete from Classroom where building_name = p_Building_name and room_number = p_Room_number;
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin create department
+create procedure cr_dept(
+	in p_Department_name varchar(40),
+	in p_Building_name varchar(40),
+	in p_Budget decimal(8,2),
+	out p_Message varchar(200)
+)
+begin
+	insert into Department (department_name, building_name, budget) values (p_Department_name, p_Building_name, p_Budget);
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin read department
+create procedure show_dept()
+begin
+	select d.department_name, d.building_name, d.budget,
+	       (select count(*) from Instructor as i where i.department_name = d.department_name) as instructors,
+	       (select count(*) from Student as s where s.department_name = d.department_name) as students,
+	       (select count(*) from Course as c where c.department_name = d.department_name) as courses
+	from Department as d order by d.department_name;
+end //
+
+-- Admin update department
+create procedure upd_dept(
+	in p_Department_name varchar(40),
+	in p_Building_name varchar(40),
+	in p_Budget decimal(8,2),
+	out p_Message varchar(200)
+)
+begin
+	update Department
+	set building_name = p_Building_name, budget = p_Budget where department_name = p_Department_name;
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin delete department
+create procedure del_dept(in p_Department_name varchar(40), out p_Message varchar(200))
+begin
+	delete from Department where department_name = p_Department_name;
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin create Time_slot
+create procedure cr_slot(
+	in p_Time_slot_ID int,
+	in p_Day varchar(2),
+	in p_Start_hour int,
+	in p_Start_min int,
+	in p_End_hour int,
+	in p_End_min int,
+	out p_Message varchar(200)
+)
+begin
+	if p_Day not in ('M', 'T', 'W', 'TH', 'F') then
+		set p_Message = 'Please only include the starting letter, or TH for thursday';
+	else
+		insert into Time_Slot (time_slot_id, day_of_week, start_hour, start_min, end_hour, end_min)
+		values (p_Time_slot_ID, p_Day, p_Start_hour, p_Start_min, p_End_hour, p_End_min);
+		set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin read Time_slot
+create procedure show_slot()
+begin
+	select t.time_slot_id, t.day_of_week, t.start_hour, t.start_min, t.end_hour, t.end_min,
+	(select count(*) from Section as s where s.time_slot_id = t.time_slot_id) as sections from Time_Slot as t
+	order by t.time_slot_id, t.start_hour, t.start_min, t.day_of_week;
+end //
+
+-- Admin delete Time_slot instance
+create procedure del_slot_meeting(
+	in p_Time_slot_ID int,
+	in p_Day varchar(2),
+	in p_Start_hour int,
+	in p_Start_min int,
+	out p_Message varchar(200)
+)
+begin
+	delete from Time_Slot
+	where time_slot_id = p_Time_slot_ID and day_of_week = p_Day and start_hour = p_Start_hour and start_min = p_Start_min;
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin delete Time_slot option
+create procedure del_slot(in p_Time_slot_ID int, out p_Message varchar(200))
+begin
+	delete from Time_Slot where time_slot_id = p_Time_slot_ID;
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin create Instructor
+create procedure cr_inst(
+	in p_Instructor_ID int,
+	in p_First_name varchar(16),
+	in p_Middle_initial varchar(2),
+	in p_Last_name varchar(16),
+	in p_Department_name varchar(40),
+	in p_Salary int,
+	in p_Email varchar(26),
+	in p_Phone_number varchar(14),
+	in p_Street varchar(28),
+	in p_Apt_number int,
+	in p_Zip int,
+	in p_Username varchar(20),
+	in p_Password varchar(200)
+)
+begin
+	call create_account(p_Username, p_Password, 'instructor', @message);
+	insert into Instructor (instructor_id, first_name, middle_initial, last_name, department_name, salary, email, phone_number, street, apt_number, zip, username)
+	values (p_Instructor_ID, p_First_name, p_Middle_initial, p_Last_name, p_Department_name, p_Salary, p_Email, p_Phone_number, p_Street, p_Apt_number, p_Zip, p_Username);
+end //
+
+-- Admin read instructor
+create procedure show_inst(in p_Department_name varchar(40))
+begin
+	select instructor_id, first_name, middle_initial, last_name, department_name, salary, email, phone_number from Instructor
+	where p_Department_name is null or department_name = p_Department_name
+	order by last_name, first_name; -- qol
+end //
+
+-- Admin read instructor + technically instructor read personal
+create procedure get_inst(in p_Instructor_ID int)
+begin
+	select i.instructor_id, i.first_name, i.middle_initial, i.last_name, i.department_name,
+	       i.salary, i.email, i.phone_number, i.street, i.apt_number, i.zip, i.username,
+	       d.building_name
+	from Instructor as i
+	left outer join Department as d on d.department_name = i.department_name
+	where i.instructor_id = p_Instructor_ID;
+end //
+
+-- Admin update instructor 
+create procedure upd_inst(
+	in p_Instructor_ID int,
+	in p_First_name varchar(16),
+	in p_Middle_initial varchar(2),
+	in p_Last_name varchar(16),
+	in p_Department_name varchar(40),
+	in p_Salary int,
+	in p_Email varchar(26),
+	in p_Phone_number varchar(14),
+	in p_Street varchar(28),
+	in p_Apt_number int,
+	in p_Zip int
+)
+begin
+	update Instructor
+	set first_name = p_First_name, middle_initial = p_Middle_initial, last_name = p_Last_name, department_name = p_Department_name, 
+	salary = p_Salary, email = p_Email, phone_number = p_Phone_number, street = p_Street, apt_number = p_Apt_number, zip = p_Zip
+	where instructor_id = p_Instructor_ID;
+end //
+
+-- Admin delete instructor 
+create procedure del_inst(in p_Instructor_ID int)
+begin
+	declare v_Username varchar(20);
+	select username into v_Username from Instructor where instructor_id = p_Instructor_ID;
+	delete from Instructor where instructor_id = p_Instructor_ID;
+	delete from user_account where username = v_Username;
+end //
+
+-- Admin create student
+create procedure cr_stud(
+	in p_Student_ID int,
+	in p_First_name varchar(16),
+	in p_Middle_initial varchar(2),
+	in p_Last_name varchar(16),
+	in p_Department_name varchar(40),
+	in p_Major varchar(28),
+	in p_Email varchar(26),
+	in p_Phone_number varchar(14),
+	in p_Username varchar(20),
+	in p_Password varchar(200)
+)
+begin
+	call create_account(p_Username, p_Password, 'student', @message);
+	insert into Student (student_id, first_name, middle_initial, last_name, department_name, major, email, phone_number, username)
+	values (p_Student_ID, p_First_name, p_Middle_initial, p_Last_name, p_Department_name, p_Major, p_Email, p_Phone_number, p_Username);
+end //
+
+-- Admin read students
+create procedure show_stud(in p_Department_name varchar(40))
+begin
+	select student_id, first_name, middle_initial, last_name, department_name, major, total_credits, email, phone_number from Student
+	where p_Department_name is null or department_name = p_Department_name
+	order by last_name, first_name;
+end //
+
+-- Student read info ^^ usually one but diff info
+create procedure get_stud(in p_Student_ID int)
+begin
+	select student_id, first_name, middle_initial, last_name, department_name, major, total_credits, email, phone_number, username from Student
+	where student_id = p_Student_ID;
+end //
+
+-- Admin update student
+create procedure upd_stud(
+	in p_Student_ID int,
+	in p_First_name varchar(16),
+	in p_Middle_initial varchar(2),
+	in p_Last_name varchar(16),
+	in p_Department_name varchar(40),
+	in p_Major varchar(28),
+	in p_Email varchar(26),
+	in p_Phone_number varchar(14)
+)
+begin
+	update Student
+	set first_name = p_First_name, middle_initial = p_Middle_initial, last_name = p_Last_name, department_name = p_Department_name, 
+		major = p_Major, email = p_Email, phone_number = p_Phone_number
+	where student_id = p_Student_ID;
+end //
+
+-- Admin delete student
+create procedure del_stud(in p_Student_ID int)
+begin
+	declare v_Username varchar(20);
+	select username into v_Username from Student where student_id = p_Student_ID;
+	delete from Student where student_id = p_Student_ID;
+	delete from user_account where username = v_Username;
+end //
+
+-- Admin assign teacher as well as students seeing teacher
+create procedure sect_teachers(
+	in p_Course_ID int,
+	in p_Section_ID int,
+	in p_Semester varchar(6),
+	in p_Year int
+)
+begin
+	select i.instructor_id, i.first_name, i.last_name, i.department_name, i.email, i.phone_number from Teaches as t, Instructor as i
+	where t.instructor_id = i.instructor_id and t.course_id = p_Course_ID and t.section_id = p_Section_ID and t.semester = p_Semester and t.year = p_Year
+	order by i.last_name;
+end //
+
+-- Admin insturctor assignment
+create procedure inst_assign(
+	in p_Instructor_ID int,
+	in p_Course_ID int,
+	in p_Section_ID int,
+	in p_Semester varchar(6),
+	in p_Year int,
+	out p_Message varchar(200)
+)
+begin
+	insert into Teaches (instructor_id, course_id, section_id, semester, year)
+	values (p_Instructor_ID, p_Course_ID, p_Section_ID, p_Semester, p_Year);
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Admin instructor swap
+create procedure inst_replace(
+	in p_Old_Instructor_ID int,
+	in p_New_Instructor_ID int,
+	in p_Course_ID int,
+	in p_Section_ID int,
+	in p_Semester varchar(6),
+	in p_Year int,
+	out p_Message varchar(200)
+)
+begin
+	declare v_Message varchar(200);
+	call inst_assign(p_New_Instructor_ID, p_Course_ID, p_Section_ID, p_Semester, p_Year, v_Message);
+	if v_Message != 'OK' then
+	set p_Message = v_Message;
+		else
+	call inst_unassign(p_Old_Instructor_ID, p_Course_ID, p_Section_ID, p_Semester, p_Year);
+	set p_Message = v_Message;
+		end if;
+	end if;
+end //
+
+-- Admin remove instructor
+create procedure inst_unassign(
+	in p_Instructor_ID int,
+	in p_Course_ID int,
+	in p_Section_ID int,
+	in p_Semester varchar(6),
+	in p_Year int
+)
+begin
+	delete from Teaches where instructor_id = p_Instructor_ID and course_id = p_Course_ID and section_id = p_Section_ID 
+	and semester = p_Semester and year = p_Year;
+end //
+
+-- change password 
+create procedure change_password(
+	in p_Username varchar(20),
+	in p_Old_Password varchar(200),
+	in p_New_Password varchar(200),
+	out p_Message varchar(200)
+)
+begin
+	update user_account set password_hash = sha2(p_New_Password, 256)
+	where username = p_Username;
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Instructor grades
+create procedure add_grade(
+	in p_Instructor_ID int,
+	in p_Student_ID int,
+	in p_Course_ID int,
+	in p_Section_ID int,
+	in p_Semester varchar(6),
+	in p_Year int,
+	in p_Grade varchar(2),
+	out p_Message varchar(200)
+)
+begin
+	update Takes set grade = p_Grade where student_id = p_Student_ID and course_id = p_Course_ID and section_id = p_Section_ID 
+	and semester = p_Semester and year = p_Year;
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Instructor add advisor
+create procedure cr_advisor(in p_Instructor_ID int, in p_Student_ID int, out p_Message varchar(200))
+begin
+	insert into Advisor (student_id, instructor_id) values (p_Student_ID, p_Instructor_ID);
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Instructor delete advisor
+create procedure del_advisor(in p_Instructor_ID int, in p_Student_ID int, out p_Message varchar(200))
+begin
+	delete from Advisor where student_id = p_Student_ID and instructor_id = p_Instructor_ID;
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Instructor - course prereq add
+create procedure cr_prereq(
+	in p_Instructor_ID int,
+	in p_Course_ID int,
+	in p_Prereq_ID int,
+	out p_Message varchar(200)
+)
+begin
+	insert into PreReq (course_id, prereq_id) values (p_Course_ID, p_Prereq_ID);
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Instructor del prereq --
+create procedure del_prereq(
+	in p_Instructor_ID int,
+	in p_Course_ID int,
+	in p_Prereq_ID int,
+	out p_Message varchar(200)
+)
+begin
+	delete from PreReq where course_id = p_Course_ID and prereq_id = p_Prereq_ID;
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Instructor student removal --
+create procedure inst_remove_stud(
+	in p_Instructor_ID int,
+	in p_Student_ID int,
+	in p_Course_ID int,
+	in p_Section_ID int,
+	in p_Semester varchar(6),
+	in p_Year int,
+	out p_Message varchar(200)
+)
+begin
+	call drop_sect(p_Student_ID, p_Course_ID, p_Section_ID, p_Semester, p_Year, p_Message);
+	end if;
+end //
+
+-- Instructor check roster
+create procedure inst_roster(
+	in p_Instructor_ID int,
+	in p_Course_ID int,
+	in p_Section_ID int,
+	in p_Semester varchar(6),
+	in p_Year int
+)
+begin
+	select s.student_id, s.first_name, s.last_name, s.department_name, s.email, t.grade
+	from Takes as t, Student as s where t.student_id = s.student_id and t.course_id = p_Course_ID and t.section_id = p_Section_ID and t.semester = p_Semester and t.year = p_Year
+	and exists (select * from Teaches as h where h.instructor_id = p_Instructor_ID and h.course_id = p_Course_ID and h.section_id = p_Section_ID and h.semester = p_Semester and h.year = p_Year)
+	order by s.last_name, s.first_name;
+end //
+
+-- Instructor modify personal
+create procedure upd_inst_personal(
+	in p_Instructor_ID int,
+	in p_First_name varchar(16),
+	in p_Middle_initial varchar(2),
+	in p_Last_name varchar(16),
+	in p_Email varchar(26),
+	in p_Phone_number varchar(14),
+	in p_Street varchar(28),
+	in p_Apt_number int,
+	in p_Zip int
+)
+begin
+	update Instructor
+	set first_name = p_First_name, middle_initial = p_Middle_initial, last_name = p_Last_name, email = p_Email, phone_number = p_Phone_number, street = p_Street,
+	apt_number = p_Apt_number, zip = p_Zip where instructor_id = p_Instructor_ID;
+end //
+
+-- Student register
+create procedure register(
+	in p_Student_ID int,
+	in p_Course_ID int,
+	in p_Section_ID int,
+	in p_Semester varchar(6),
+	in p_Year int,
+	out p_Message varchar(200)
+)
+begin
+	insert into Takes (student_id, course_id, section_id, semester, year, grade)
+	values (p_Student_ID, p_Course_ID, p_Section_ID, p_Semester, p_Year, null);
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Student unregister
+create procedure drop_sect(
+	in p_Student_ID int,
+	in p_Course_ID int,
+	in p_Section_ID int,
+	in p_Semester varchar(6),
+	in p_Year int,
+	out p_Message varchar(200)
+)
+begin
+	delete from Takes
+	where student_id = p_Student_ID and course_id = p_Course_ID and section_id = p_Section_ID and semester = p_Semester and year = p_Year;
+	set p_Message = 'OK';
+	end if;
+end //
+
+-- Student check grades
+create procedure stud_grades(in p_Student_ID int)
+begin
+	select t.course_id, c.title, c.credit, t.section_id, t.semester, t.year, t.grade from Takes as t, Course as c where t.course_id = c.course_id and t.student_id = p_Student_ID 
+	order by t.year desc, t.course_id;
+end //
+
+-- Student check times --
+create procedure sect_schedule(
+	in p_Course_ID int,
+	in p_Section_ID int,
+	in p_Semester varchar(6),
+	in p_Year int
+)
+begin
+	select m.day_of_week, m.start_hour, m.start_min, m.end_hour, m.end_min from Section as s, Time_Slot as m
+	where m.time_slot_id = s.time_slot_id and s.course_id = p_Course_ID and s.section_id = p_Section_ID and s.semester = p_Semester and s.year = p_Year
+	order by m.start_hour, m.start_min;
+end //
+
+-- Student read advisor
+create procedure stud_advisor(in p_Student_ID int)
+begin
+	select i.instructor_id, i.first_name, i.last_name, i.department_name, i.email, i.phone_number from Advisor as a, Instructor as i
+	where a.instructor_id = i.instructor_id and a.student_id = p_Student_ID;
+end //
+
+-- Student update personal -- might be up there as well
+create procedure upd_stud_personal(
+	in p_Student_ID int,
+	in p_First_name varchar(16),
+	in p_Middle_initial varchar(2),
+	in p_Last_name varchar(16),
+	in p_Major varchar(28),
+	in p_Email varchar(26),
+	in p_Phone_number varchar(14)
+)
+begin
+	update Student set first_name = p_First_name, middle_initial = p_Middle_initial, last_name = p_Last_name,
+	major = p_Major, email = p_Email, phone_number = p_Phone_number
+	where student_id = p_Student_ID;
+end //
+
+-- Average dept grade
+create procedure rep_avg_dept()
+begin
+	select d.department_name, count(distinct t.student_id) as students_with_grades, count(t.grade) as grades_counted,
+	avg(grade_points(t.grade)) as average_grade_points
+	from Department as d
+	left outer join Student as s on s.department_name = d.department_name
+	left outer join Takes as t on t.student_id = s.student_i
+	group by d.department_name
+	order by d.department_name;
+end //
